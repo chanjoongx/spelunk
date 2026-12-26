@@ -56,7 +56,7 @@ def to_sentry_messages(messages):
         parts = []
         if role == "tool":
             parts.append({"type": "tool_call_response", "id": m["tool_call_id"], "name": m.get("name", ""),
-                          "content": _clip(m["content"])})
+                          "result": _clip(m["content"])})  # Sentry reads "result", not "content"
         else:
             if m.get("content"):
                 parts.append({"type": "text", "content": _clip(m["content"])})

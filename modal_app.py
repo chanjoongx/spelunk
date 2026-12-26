@@ -14,11 +14,12 @@ image = (
     .env({"SPELUNK_SPAN_LOG": "/tmp/live_spans.jsonl", "SPELUNK_ENV": "demo", "SPELUNK_DAILY_USD": "3.0"})
     .add_local_dir(str(HERE / "spelunk"), "/root/spelunk")
     .add_local_file(str(HERE / "web.py"), "/root/web.py")
-    .add_local_file(str(HERE / "runs" / "bench.jsonl"), "/root/runs/bench.jsonl")
-    .add_local_file(str(HERE / "runs" / "spans.jsonl"), "/root/runs/spans.jsonl")
+    .add_local_file(str(HERE / "runs" / "online_bench.jsonl"), "/root/runs/online_bench.jsonl")
+    .add_local_file(str(HERE / "runs" / "online_spans.jsonl"), "/root/runs/online_spans.jsonl")
 )
 
 app = modal.App("spelunk")
+budget = modal.Dict.from_name("spelunk-budget", create_if_missing=True)
 
 
 @app.function(image=image, secrets=[modal.Secret.from_name("spelunk")], max_containers=1, timeout=300,
@@ -28,5 +29,6 @@ app = modal.App("spelunk")
 def web():
     import sys
     sys.path.insert(0, "/root")
-    from web import make_app
-    return make_app()
+    import web as site
+    site.budget = budget  # keep the daily cap across container restarts
+    return site.make_app()

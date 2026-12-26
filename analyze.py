@@ -83,12 +83,13 @@ for p in ("v1", "v2", "v3", "v4", "v5"):
         print(f"- {p}: output (incl. reasoning) = {sum(r['out_cost'] for r in rs) / sum(r['cost'] for r in rs):.1%} of cost;"
               f" most expensive single model call = {st.mean(r['max_step_cost'] / r['cost'] for r in rs):.1%} of its run on average")
 
+present = sorted({r["p"] for r in rows})
 print("\n## per question mean cost USD / correct\n")
-print("| q | " + " | ".join(p for p in ("v1", "v2", "v3", "v4", "v5")) + " |")
-print("|---|---|---|---|---|")
+print("| q | " + " | ".join(p for p in present) + " |")
+print("|---" * (len(present) + 1) + "|")
 for q in sorted({r["q"] for r in rows}):
     cells = []
-    for p in ("v1", "v2", "v3", "v4", "v5"):
+    for p in present:
         rs = [r for r in rows if r["p"] == p and r["q"] == q]
         cells.append(f"{st.mean(r['cost'] for r in rs):.4f} ({sum(r['ok'] for r in rs)}/{len(rs)}, {st.mean(r['steps'] for r in rs):.1f} steps)" if rs else "")
     print(f"| {q} | " + " | ".join(cells) + " |")
@@ -110,3 +111,19 @@ print(missing)
 print("\n## trace ids\n")
 for r in rows:
     print(f"- {r['p']} {r['q']} {r['tid']} steps={r['steps']} cost={r['cost']:.4f} ok={r['ok']} answered={r['answered']}")
+
+# v4 and v5 differ only in the call made after the tool budget is spent, so compare that call.
+late = defaultdict(list)
+for r in rows:
+    for c in chats(r["tid"]):
+        if r["p"] in ("v4", "v5") and c["a"]["spelunk.step"] > 8:
+            late[r["p"]].append((r["tid"], c["a"]))
+if late:
+    print("\n## the call after the tool budget (step 9 and later)\n")
+    print("| profile | runs that reached it | calls | input tok | cached tok | cached share | mean cost of the call |")
+    print("|---|---|---|---|---|---|---|")
+    for p, cs in sorted(late.items()):
+        tin = sum(a["gen_ai.usage.input_tokens"] for _, a in cs)
+        cac = sum(a["gen_ai.usage.cache_read.input_tokens"] for _, a in cs)
+        print(f"| {p} | {len({t for t, _ in cs})}/{sum(r['p'] == p for r in rows)} | {len(cs)} | {tin:,} | {cac:,} | {cac / tin:.1%} | "
+              f"${st.mean(a['gen_ai.cost.total_tokens'] for _, a in cs):.4f} |")

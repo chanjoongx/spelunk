@@ -1,5 +1,7 @@
 # spelunk
 
+![One v1 run in seconds and in dollars: two file reads take 4 ms, the model calls after them cost $0.12](docs/cover.png)
+
 An agent that answers questions about a Python code base by reading the source, traced with [Sentry Agent Tracing](https://docs.sentry.io/platforms/python/agent-tracing/). By default it reads the installed `sentry_sdk` package (sentry-sdk 3.1.0), so the agent reads the SDK that traces it.
 
 - Model: Meta `muse-spark-1.3` through the Meta Model API (OpenAI-compatible Chat Completions, `https://api.meta.ai/v1`)
@@ -14,7 +16,7 @@ python -m venv .venv
 set MODEL_API_KEY=...                                 # Meta Model API key
 set SENTRY_DSN=...                                    # optional; without it spans go to runs/spans.jsonl only
 python ask.py "Which environment variable makes the SDK print every envelope it sends?"
-python bench.py v4 --repeat 3                         # the six graded questions in questions.json
+python bench.py v5 --repeat 3                         # the six graded questions in questions.json
 python analyze.py                                     # tables used in the write-up
 python report.py tree <trace_id>                      # text waterfall of one trace
 python web.py                                         # demo page on http://127.0.0.1:8765
@@ -28,6 +30,7 @@ Profiles (`spelunk/agent.py`):
 | v2 | `read_file` takes a line range (max 120 lines), `grep` max 40 matches |
 | v3 | v2 plus shrinking older tool results (rejected: lower cache share, re-reads) |
 | v4 | v2 plus a stop rule: after 8 model calls, ask for the answer without tools |
+| v5 | v4, but the final call keeps the tool list in the request, so the cached prompt prefix still matches |
 
 ## Files
 
@@ -36,6 +39,7 @@ Profiles (`spelunk/agent.py`):
 - `spelunk/agent.py`: the loop, `gen_ai.invoke_agent` and `gen_ai.execute_tool` spans, profiles
 - `spelunk/tools.py`: the three tools
 - `web.py`, `modal_app.py`: demo page (standard library WSGI) and its Modal deployment
-- `runs/`: recorded benchmark spans and results
+- `runs/spans.jsonl`, `bench.jsonl`, `results.md`: the first benchmark (v1 to v4), run without a DSN
+- `runs/online_spans.jsonl`, `online_bench.jsonl`, `results_sentry.md`: the runs that were sent to Sentry (v1, v4, v5)
 
 Uses [sentry-python](https://github.com/getsentry/sentry-python) (MIT) as both the tracer and the code being read, and the [openai](https://github.com/openai/openai-python) client.

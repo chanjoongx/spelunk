@@ -118,3 +118,9 @@
 - v2 q4 363921d6ff4e4e889eaea1f692a174a6 steps=16 cost=0.0740 ok=False answered=False
 - v2 q5 ea447d302f5142e0bfe905b19a289821 steps=8 cost=0.0218 ok=True answered=True
 - v2 q6 acf96ab5ae6f40de8d0439df57110c16 steps=4 cost=0.0108 ok=True answered=True
+
+## the call after the tool budget (step 9 and later)
+
+| profile | runs that reached it | calls | input tok | cached tok | cached share | mean cost of the call |
+|---|---|---|---|---|---|---|
+| v4 | 6/18 | 6 | 40,321 | 113 | 0.3% | $0.0125 |

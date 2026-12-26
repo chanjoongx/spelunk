@@ -54,7 +54,7 @@ PROFILES = {
                   stale_result_chars=600, keep_recent_results=2),
     # Second fix from the traces: v2 plus a stop rule. After 8 model calls the agent must answer.
     "v4": Profile(name="v4", read_whole_file=False, read_max_lines=120, grep_max_matches=40, tool_budget=8),
-    # Third fix, found in Sentry: v4's final call dropped the tool list, which changed the prompt prefix and
+    # Third fix from the traces: v4's final call dropped the tool list, which changed the prompt prefix and
     # missed the cache. v5 keeps the list and asks for no more calls (Meta's API rejects tool_choice="none"
     # with a 400). If the model calls a tool anyway, that reply is dropped and the call is repeated without tools.
     "v5": Profile(name="v5", read_whole_file=False, read_max_lines=120, grep_max_matches=40, tool_budget=8,

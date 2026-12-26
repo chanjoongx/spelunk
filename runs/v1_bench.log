@@ -1,0 +1,12 @@
+q1 v1 r0 steps=4 tools=3 in=16991 cached=2387 out=568 reas=250 cost=$0.0210 wall=9.9s correct=True answered trace=c437b2180b28426d90588dc5fd9311c0
+q2 v1 r0 steps=5 tools=5 in=41036 cached=16324 out=1048 reas=599 cost=$0.0378 wall=10.9s correct=True answered trace=9359e345da24409fa52b0b893b732cd5
+q3 v1 r0 steps=5 tools=6 in=109583 cached=26835 out=1125 reas=552 cost=$0.1122 wall=14.1s correct=True answered trace=fd0642a5f3ad424aa635354392fb384c
+q4 v1 r0 steps=9 tools=10 in=372746 cached=243095 out=3977 reas=2967 cost=$0.2154 wall=40.2s correct=True answered trace=7e8014192cf24443ac0841ddbb51eb2e
+q5 v1 r0 steps=6 tools=5 in=57990 cached=21316 out=1642 reas=1080 cost=$0.0560 wall=16.3s correct=True answered trace=fa60d6dec4b844e0ac2cad776095be46
+q6 v1 r0 steps=3 tools=3 in=36076 cached=1137 out=796 reas=476 cost=$0.0472 wall=9.2s correct=True answered trace=cfb3ac7e6f2844e4885f5f6ea8347b69
+q1 v1 r1 steps=4 tools=4 in=17460 cached=4036 out=800 reas=389 cost=$0.0208 wall=8.1s correct=True answered trace=6ce93aa662ec4a9988d31af8bc9b6058
+q2 v1 r1 steps=6 tools=6 in=65546 cached=17077 out=1358 reas=816 cost=$0.0689 wall=19.6s correct=True answered trace=77e7386b389c4ef6bb780ef583168801
+q3 v1 r1 steps=6 tools=7 in=74366 cached=5941 out=1292 reas=659 cost=$0.0919 wall=15.2s correct=True answered trace=5856b0fbcfec44ac99d1a4f6d04ffb3f
+q4 v1 r1 steps=16 tools=21 in=652044 cached=502303 out=12595 reas=10734 cost=$0.3161 wall=121.7s correct=True answered trace=e337a4077b9249bbbcd45024fd8a13e6
+q5 v1 r1 steps=6 tools=5 in=31527 cached=10421 out=1135 reas=551 cost=$0.0328 wall=12.8s correct=True answered trace=40a357b6a99a40d0baaea8410c5e7cfe
+q6 v1 r1 steps=3 tools=4 in=38146 cached=2643 out=1469 reas=1065 cost=$0.0510 wall=12.7s correct=True answered trace=0d58447d1e414e24a0841450d0899fe9

@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+runs/sentry_*.jsonl
+runs/ask_test.log
+# local launchers (machine-specific paths)
+send_traces.cmd
+deploy_modal.cmd
+make_modal_secret.py

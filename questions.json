@@ -1,0 +1,14 @@
+[
+ {"id": "q1", "question": "Which environment variable makes the SDK print every envelope it sends, and in which function is it checked?",
+  "expect": ["SENTRY_PRINT_ENVELOPES", "transport\\.py", "make_transport"]},
+ {"id": "q2", "question": "If I pass my own Transport subclass as the transport option but leave the DSN empty, does the SDK create a transport? Point to the code.",
+  "expect": ["\\b(no|not|none|won't|doesn't)\\b", "transport\\.py", "dsn"]},
+ {"id": "q3", "question": "What does sentry_sdk.ai.set_conversation_id store, and which span attribute carries the value?",
+  "expect": ["gen_ai\\.conversation\\.id", "scope\\.py|ai/utils\\.py"]},
+ {"id": "q4", "question": "Which span attribute holds cached input tokens, and what is the older attribute name for the same number?",
+  "expect": ["gen_ai\\.usage\\.cache_read\\.input_tokens", "gen_ai\\.usage\\.input_tokens\\.cached"]},
+ {"id": "q5", "question": "When an OpenAI response comes back without usage numbers, how does the OpenAI integration count tokens, and what does it count if no tokenizer is configured?",
+  "expect": ["tiktoken", "\\b0\\b|zero", "integrations/openai\\.py"]},
+ {"id": "q6", "question": "What is the default of the max_request_body_size option and what values does it accept?",
+  "expect": ["medium", "never", "always", "consts\\.py"]}
+]

@@ -1,0 +1,41 @@
+# spelunk
+
+An agent that answers questions about a Python code base by reading the source, traced with [Sentry Agent Tracing](https://docs.sentry.io/platforms/python/agent-tracing/). By default it reads the installed `sentry_sdk` package (sentry-sdk 3.1.0), so the agent reads the SDK that traces it.
+
+- Model: Meta `muse-spark-1.3` through the Meta Model API (OpenAI-compatible Chat Completions, `https://api.meta.ai/v1`)
+- Tools: `list_dir`, `grep`, `read_file` (read-only, confined to the source root)
+- Spans: `gen_ai.invoke_agent` per question, `gen_ai.chat` per model call (tokens, cached tokens, reasoning tokens, cost), `gen_ai.execute_tool` per tool call
+
+## Run
+
+```
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt        # or .venv/bin/pip
+set MODEL_API_KEY=...                                 # Meta Model API key
+set SENTRY_DSN=...                                    # optional; without it spans go to runs/spans.jsonl only
+python ask.py "Which environment variable makes the SDK print every envelope it sends?"
+python bench.py v4 --repeat 3                         # the six graded questions in questions.json
+python analyze.py                                     # tables used in the write-up
+python report.py tree <trace_id>                      # text waterfall of one trace
+python web.py                                         # demo page on http://127.0.0.1:8765
+```
+
+Profiles (`spelunk/agent.py`):
+
+| profile | change |
+|---|---|
+| v1 | first version: `read_file` returns the whole file, `grep` up to 200 matches |
+| v2 | `read_file` takes a line range (max 120 lines), `grep` max 40 matches |
+| v3 | v2 plus shrinking older tool results (rejected: lower cache share, re-reads) |
+| v4 | v2 plus a stop rule: after 8 model calls, ask for the answer without tools |
+
+## Files
+
+- `spelunk/tracing.py`: `sentry_sdk.init`, `LocalTransport` (no DSN: spans to a JSONL file), `TeeTransport` (DSN: send and keep a copy), `shutdown()` (flush until each root span is written)
+- `spelunk/llm.py`: one `gen_ai.chat` span per model call, prices, cost attributes
+- `spelunk/agent.py`: the loop, `gen_ai.invoke_agent` and `gen_ai.execute_tool` spans, profiles
+- `spelunk/tools.py`: the three tools
+- `web.py`, `modal_app.py`: demo page (standard library WSGI) and its Modal deployment
+- `runs/`: recorded benchmark spans and results
+
+Uses [sentry-python](https://github.com/getsentry/sentry-python) (MIT) as both the tracer and the code being read, and the [openai](https://github.com/openai/openai-python) client.

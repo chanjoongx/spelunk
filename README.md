@@ -4,6 +4,8 @@
 
 An agent that answers questions about a Python code base by reading the source, traced with [Sentry Agent Tracing](https://docs.sentry.io/platforms/python/agent-tracing/). By default it reads the installed `sentry_sdk` package (sentry-sdk 3.1.0), so the agent reads the SDK that traces it.
 
+Live demo: https://chanjoongx--spelunk-web.us-east.modal.run ([v1 and v5 side by side](https://chanjoongx--spelunk-web.us-east.modal.run/compare/q3))
+
 - Model: Meta `muse-spark-1.3` through the Meta Model API (OpenAI-compatible Chat Completions, `https://api.meta.ai/v1`)
 - Tools: `list_dir`, `grep`, `read_file` (read-only, confined to the source root)
 - Spans: `gen_ai.invoke_agent` per question, `gen_ai.chat` per model call (tokens, cached tokens, reasoning tokens, cost), `gen_ai.execute_tool` per tool call

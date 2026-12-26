@@ -65,7 +65,7 @@ print(f"# results ({MODE} runs, muse-spark-1.3)\n")
 print(f"{len(bench)} runs, model spend ${TOTAL_SPEND:.2f} (from the agent's own totals, all runs); tables below use the {len(rows)} runs whose root span arrived\n")
 print("| profile | runs | correct | answered | mean steps | mean tool calls | mean input tok | cached share | mean output tok | reasoning share of output | mean cost USD | median cost | max cost | mean wall s | p50 wall | max wall | tool time share | runs with a >20k-char tool result |")
 print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
-for p in ("v1", "v2", "v3", "v4"):
+for p in ("v1", "v2", "v3", "v4", "v5"):
     rs = [r for r in rows if r["p"] == p]
     if not rs:
         continue
@@ -77,18 +77,18 @@ for p in ("v1", "v2", "v3", "v4"):
           f"{sum(r['tool_s'] for r in rs) / sum(r['wall'] for r in rs):.1%} | {sum(1 for r in rs if r['big'])} |")
 
 print("\n## output cost share (all runs of a profile)\n")
-for p in ("v1", "v2", "v3", "v4"):
+for p in ("v1", "v2", "v3", "v4", "v5"):
     rs = [r for r in rows if r["p"] == p]
     if rs:
         print(f"- {p}: output (incl. reasoning) = {sum(r['out_cost'] for r in rs) / sum(r['cost'] for r in rs):.1%} of cost;"
               f" most expensive single model call = {st.mean(r['max_step_cost'] / r['cost'] for r in rs):.1%} of its run on average")
 
 print("\n## per question mean cost USD / correct\n")
-print("| q | " + " | ".join(p for p in ("v1", "v2", "v3", "v4")) + " |")
+print("| q | " + " | ".join(p for p in ("v1", "v2", "v3", "v4", "v5")) + " |")
 print("|---|---|---|---|---|")
 for q in sorted({r["q"] for r in rows}):
     cells = []
-    for p in ("v1", "v2", "v3", "v4"):
+    for p in ("v1", "v2", "v3", "v4", "v5"):
         rs = [r for r in rows if r["p"] == p and r["q"] == q]
         cells.append(f"{st.mean(r['cost'] for r in rs):.4f} ({sum(r['ok'] for r in rs)}/{len(rs)}, {st.mean(r['steps'] for r in rs):.1f} steps)" if rs else "")
     print(f"| {q} | " + " | ".join(cells) + " |")

@@ -37,6 +37,7 @@ class Profile:
     stale_result_chars: int | None = None        # older tool results are shrunk to this many chars
     keep_recent_results: int = 4
     tool_budget: int | None = None               # after this many model calls, ask for the answer without tools
+    keep_tools_on_final: bool = False            # final call: keep the tool list in the request, ask in words for no more calls
     notes: list = field(default_factory=list)
 
     def effort_for(self, step):
@@ -53,10 +54,16 @@ PROFILES = {
                   stale_result_chars=600, keep_recent_results=2),
     # Second fix from the traces: v2 plus a stop rule. After 8 model calls the agent must answer.
     "v4": Profile(name="v4", read_whole_file=False, read_max_lines=120, grep_max_matches=40, tool_budget=8),
+    # Third fix, found in Sentry: v4's final call dropped the tool list, which changed the prompt prefix and
+    # missed the cache. v5 keeps the list and asks for no more calls (Meta's API rejects tool_choice="none"
+    # with a 400). If the model calls a tool anyway, that reply is dropped and the call is repeated without tools.
+    "v5": Profile(name="v5", read_whole_file=False, read_max_lines=120, grep_max_matches=40, tool_budget=8,
+                  keep_tools_on_final=True),
 }
 
 BUDGET_NOTE = ("You have used your tool budget. Answer now from what you have already found, in the format asked."
                " If part of the question could not be confirmed in the code, say so in one sentence.")
+NO_CALLS_NOTE = " Do not call any more tools."
 
 
 def _truncate(text, limit, hint):
@@ -108,20 +115,26 @@ def run(question, profile, root=None, conversation_id=None):
         agent_span.set_attribute("gen_ai.input.messages", json.dumps(llm.to_sentry_messages(messages)))
         agent_span.set_attribute("gen_ai.tool.definitions", json.dumps(
             [{"name": t["function"]["name"], "description": t["function"]["description"]} for t in specs]))
-        answer, stopped = "", "max_steps"
+        answer, stopped, phase_used = "", "max_steps", "search"
         for step in range(1, profile.max_steps + 1):
             _shrink_stale(messages, profile)
-            offer = specs
+            offer, phase = specs, "search"
             if profile.tool_budget and step > profile.tool_budget:
-                messages.append({"role": "user", "content": BUDGET_NOTE})
-                offer = None
+                keep = profile.keep_tools_on_final and phase_used != "forced_answer"
+                if phase_used != "forced_answer":
+                    messages.append({"role": "user", "content": BUDGET_NOTE + (NO_CALLS_NOTE if keep else "")})
+                offer = specs if keep else None
+                phase = "forced_answer" if phase_used != "forced_answer" else "fallback_answer"
                 agent_span.set_attribute("spelunk.budget_hit_at_step", step)
-            out, st = llm.chat(_wire(messages), offer, profile, AGENT_NAME, step)
+            out, st = llm.chat(_wire(messages), offer, profile, AGENT_NAME, step, phase)
+            phase_used = phase
             totals["steps"] += 1
             for k in ("input_tokens", "cached_tokens", "output_tokens", "reasoning_tokens"):
                 totals[k] += st[k]
             totals["cost_usd"] += st["cost_usd"] or 0
             totals["llm_s"] += st["latency_s"]
+            if phase == "forced_answer" and out.get("tool_calls"):
+                continue  # asked for an answer, got another tool call: drop it, repeat without tools
             messages.append(out)
             if not out.get("tool_calls"):
                 answer, stopped = out["content"], "answered"

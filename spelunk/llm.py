@@ -67,7 +67,7 @@ def to_sentry_messages(messages):
     return out
 
 
-def chat(messages, tools, profile, agent_name, step):
+def chat(messages, tools, profile, agent_name, step, phase="search"):
     model = profile.model
     attrs = {
         "sentry.op": "gen_ai.chat",
@@ -79,6 +79,7 @@ def chat(messages, tools, profile, agent_name, step):
         "gen_ai.request.reasoning.level": profile.effort_for(step) or "provider-default",
         "spelunk.step": step,
         "spelunk.profile": profile.name,
+        "spelunk.phase": phase,  # "forced_answer" = the call made after the tool budget is spent
     }
     with sentry_sdk.start_span(name=f"chat {model}", attributes=attrs) as span:
         system = [m["content"] for m in messages if m["role"] == "system"]

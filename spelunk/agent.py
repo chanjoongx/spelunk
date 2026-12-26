@@ -136,6 +136,7 @@ def run(question, profile, root=None, conversation_id=None):
                     "gen_ai.agent.name": AGENT_NAME,
                     "gen_ai.tool.call.arguments": raw,
                     "spelunk.step": step,
+                    "spelunk.profile": profile.name,
                 }
                 with sentry_sdk.start_span(name=f"execute_tool {name}", attributes=tattrs) as tspan:
                     try:

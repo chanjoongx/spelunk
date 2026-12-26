@@ -1,6 +1,6 @@
 # spelunk
 
-![One v1 run in seconds and in dollars: two file reads take 4 ms, the model calls after them cost $0.12](docs/cover.png)
+![One v1 run in seconds and in dollars: two file reads take 4 ms, the model calls that carry their text cost $0.12](docs/cover.png)
 
 An agent that answers questions about a Python code base by reading the source, traced with [Sentry Agent Tracing](https://docs.sentry.io/platforms/python/agent-tracing/). By default it reads the installed `sentry_sdk` package (sentry-sdk 3.1.0), so the agent reads the SDK that traces it.
 

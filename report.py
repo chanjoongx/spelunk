@@ -1,7 +1,7 @@
-"""Read runs/spans.jsonl (what was sent to Sentry) and print it the way the trace view lays it out.
+"""Read the local span files and print them the way the trace view lays them out.
 
 usage:
-  python report.py tree <trace_id>        span waterfall for one trace
+  python report.py tree <trace_id>        span waterfall for one trace (looks in both span files)
   python report.py summary                one row per invoke_agent span, then per-profile averages
 """
 import json
@@ -10,12 +10,14 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-LOG = Path(__file__).resolve().parent / "runs" / "spans.jsonl"
+RUNS = Path(__file__).resolve().parent / "runs"
+LOG = RUNS / "spans.jsonl"                # first benchmark, and runs without a DSN
+ONLINE_LOG = RUNS / "online_spans.jsonl"  # runs that were sent to Sentry
 
 
-def load():
+def load(log=LOG):
     spans = []
-    for line in LOG.open(encoding="utf-8"):
+    for line in log.open(encoding="utf-8"):
         s = json.loads(line)
         s["a"] = {k: v.get("value") for k, v in s.get("attributes", {}).items()}
         spans.append(s)
@@ -23,7 +25,8 @@ def load():
 
 
 def tree(trace_id):
-    spans = [s for s in load() if s["trace_id"].startswith(trace_id)]
+    logs = [p for p in (LOG, ONLINE_LOG) if p.exists()]
+    spans = [s for p in logs for s in load(p) if s["trace_id"].startswith(trace_id)]
     if not spans:
         sys.exit("no spans for that trace")
     kids = defaultdict(list)

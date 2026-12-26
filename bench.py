@@ -22,6 +22,8 @@ def main():
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--only", default="")
     a = ap.parse_args()
+    if not os.environ.get("MODEL_API_KEY"):
+        sys.exit("Set MODEL_API_KEY first (a Meta Model API key).")
     mode = tracing.init()
     prof = PROFILES[a.profile]
     qs = json.loads((HERE / "questions.json").read_text(encoding="utf-8"))

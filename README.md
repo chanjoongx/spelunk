@@ -1,6 +1,6 @@
 # spelunk
 
-![One v1 run in seconds and in dollars: two file reads take 4 ms, the model calls that carry their text cost $0.12](docs/cover.png)
+[![One v1 run in seconds and in dollars: two file reads take 4 ms, the model calls that carry their text cost $0.12](docs/cover.png)](https://chanjoongx--spelunk-web.us-east.modal.run/trace/1288905c68fb4c82a0f152c89f5dc3ae)
 
 An agent that answers questions about a Python code base by reading the source, traced with [Sentry Agent Tracing](https://docs.sentry.io/platforms/python/agent-tracing/). By default it reads the installed `sentry_sdk` package (sentry-sdk 3.1.0), so the agent reads the SDK that traces it.
 
@@ -12,16 +12,33 @@ Live demo: https://chanjoongx--spelunk-web.us-east.modal.run ([v1 and v5 side by
 
 ## Run
 
-```
+```bash
 python -m venv .venv
-.venv/Scripts/pip install -r requirements.txt        # or .venv/bin/pip
-set MODEL_API_KEY=...                                 # Meta Model API key
-set SENTRY_DSN=...                                    # optional; without it spans go to runs/spans.jsonl only
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+export MODEL_API_KEY=...         # Meta Model API key
+export SENTRY_DSN=...            # optional; without it spans go to runs/spans.jsonl only
+
 python ask.py "Which environment variable makes the SDK print every envelope it sends?"
-python bench.py v5 --repeat 3                         # the six graded questions in questions.json
-python analyze.py                                     # tables used in the write-up
-python report.py tree <trace_id>                      # text waterfall of one trace
-python web.py                                         # demo page on http://127.0.0.1:8765
+python bench.py v5 --repeat 3    # the six graded questions in questions.json
+python web.py                    # demo page on http://127.0.0.1:8765
+```
+
+On Windows, set the two variables with `$env:MODEL_API_KEY = "..."` (PowerShell) or `set MODEL_API_KEY=...` (cmd).
+
+These need no key, only the recorded runs in this repository:
+
+```bash
+python analyze.py                                      # tables of the first benchmark
+python report.py tree 1288905c68fb4c82a0f152c89f5dc3ae  # text waterfall of the run on the cover
+```
+
+Tables of the runs that were sent to Sentry:
+
+```bash
+export SPELUNK_MODE=sentry SPELUNK_SPAN_LOG=runs/online_spans.jsonl SPELUNK_BENCH_LOG=runs/online_bench.jsonl
+python analyze.py
 ```
 
 Profiles (`spelunk/agent.py`):

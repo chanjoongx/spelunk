@@ -5,6 +5,7 @@ Standard library only (WSGI). Run locally with `python web.py` (port 8765) or on
 import html
 import json
 import os
+import re
 import threading
 import time
 from collections import defaultdict
@@ -75,13 +76,27 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white
 .answer{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap}.note{color:var(--mute);font-size:13px}
 .kpi{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.kpi div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px}.kpi b{display:block;font-size:18px}
 .scroll{overflow-x:auto}td.v a{text-decoration:none;font-weight:600}td.v small{display:block;color:var(--mute)}.big{font-size:17px;margin:10px 0 18px}
-@media(max-width:760px){.row{grid-template-columns:120px 1fr 70px}.row .meta{grid-column:1/-1;padding-left:14px;white-space:normal}td.q{min-width:220px}}
+@media(max-width:760px){.row{grid-template-columns:120px 1fr 70px}.row .meta{grid-column:1/-1;padding-left:14px;white-space:normal}td.q{min-width:220px}.op{display:none}}
 """
+
+
+ICON = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%236c5fc7%22/%3E%3Cpath d=%22M7 10h11M7 16h4M7 22h18%22 stroke=%22white%22 stroke-width=%224%22 stroke-linecap=%22round%22/%3E%3C/svg%3E"
+
+
+def rich(text):
+    """Escape an answer, then show its `code` parts as code and **bold** outside of code as bold."""
+    out = []
+    for part in re.split(r"(`[^`\n]+`)", text):
+        if len(part) > 2 and part[0] == part[-1] == "`":
+            out.append(f"<code>{html.escape(part[1:-1])}</code>")
+        else:
+            out.append(re.sub(r"\*\*([^*\n]+)\*\*", r"<b>\1</b>", html.escape(part)))
+    return "".join(out)
 
 
 def page(title, body):
     return (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            f"<title>{html.escape(title)}</title><style>{CSS}</style></head><body><main>{body}</main></body></html>")
+            f"<title>{html.escape(title)}</title><link rel='icon' href='{ICON}'><style>{CSS}</style></head><body><main>{body}</main></body></html>")
 
 
 def waterfall(spans, scale_s=None, scale_usd=None):
@@ -118,7 +133,10 @@ def waterfall(spans, scale_s=None, scale_usd=None):
             meta = f"{dur:.1f}s"
         usd = a.get("gen_ai.cost.total_tokens", 0) if op == "gen_ai.chat" else 0
         cost = f"<div class='bar' style='left:0;width:{usd / top * 100:.1f}%;background:#e1567c'></div>" if usd else ""
-        rows.append(f"<div class='row'><div class='lbl' style='padding-left:{depth * 14}px' title='{html.escape(s['name'])}'>{html.escape(s['name'])}</div>"
+        label = html.escape(s["name"])
+        if op == "gen_ai.execute_tool":  # phones show the tool name only
+            label = label.replace("execute_tool ", "<span class='op'>execute_tool </span>", 1)
+        rows.append(f"<div class='row'><div class='lbl' style='padding-left:{depth * 14}px' title='{html.escape(s['name'])}'>{label}</div>"
                     f"<div class='track'><div class='bar' style='left:{left:.2f}%;width:{width:.2f}%;background:{color}'></div></div>"
                     f"<div class='track'>{cost}</div>"
                     f"<div class='meta' title='{html.escape(meta)}'>{html.escape(meta)}</div></div>")
@@ -182,7 +200,7 @@ def home(msg=""):
 
 
 LEGEND = ("<p class='note'>Purple: <code>gen_ai.chat</code>. Green: <code>gen_ai.execute_tool</code>. Grey: the HTTP request under a chat span. "
-          "Pink: what the model call cost.</p>")
+          "Pink: what the model call cost. Red: a tool call that failed.</p>")
 
 
 def trace_page(trace_id):
@@ -194,7 +212,7 @@ def trace_page(trace_id):
     body = (f"<p><a href='/'>&larr; back</a></p><h1>Trace <code>{trace_id[:16]}</code></h1>"
             f"<p class='sub'>version {res['profile']} · conversation <code>{html.escape(res.get('conversation_id', ''))}</code></p>"
             f"<h2>Question</h2><div class='answer'>{html.escape(res['question'])}</div>{kpis(spans)}<h2>Spans sent to Sentry</h2>{waterfall(spans)}{LEGEND}"
-            f"<h2>Answer</h2><div class='answer'>{html.escape(res['answer'])}</div>")
+            f"<h2>Answer</h2><div class='answer'>{rich(res['answer'])}</div>")
     return page(f"trace {trace_id[:8]}", body)
 
 
